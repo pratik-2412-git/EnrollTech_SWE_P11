@@ -67,41 +67,41 @@ The **IEM Admission System** is an end-to-end cloud-native admission lifecycle a
 
 ## 2. High-Level Design (HLD) & System Architecture
 
-The IEM Admission System implements a clear **Three-Tier Architecture** comprising the Client Layer, Backend API & Business Logic Layer, and the Data Persistence Layer.
+The IEM Admission System is structured around a classic **Three-Tier Architecture**, strictly organized into three primary layers: **Client Layer**, **Application Layer**, and **Data Layer**.
 
 ```mermaid
 graph TD
-    %% Client Tier
-    subgraph Clients ["1. Client Layer (React + Vite)"]
-        CP["Candidate Portal (Student App)"]
+    %% Client Layer
+    subgraph ClientLayer ["Client Layer"]
+        CP["Candidate Portal (React SPA)"]
         AP["Admin Portal (Dean Dashboard)"]
     end
 
-    %% Application Tier
-    subgraph Backend ["2. Backend API & Services (Express.js)"]
+    %% Application Layer
+    subgraph ApplicationLayer ["Application Layer"]
         API["API Gateway & Security Middleware"]
         AUTH["Auth & OTP Service"]
-        APP["Application Management Engine"]
+        APP["Application Engine"]
         DOC["Document Verification Service"]
         MERIT["Departmental Merit Rank Service"]
         SEAT["Seat Allocation Engine"]
         PDF["Binary PDF Generation Service"]
     end
 
-    %% Storage Tier
-    subgraph Storage ["3. Data & Storage Layer"]
-        DB[("PostgreSQL / Supabase Database")]
+    %% Data Layer
+    subgraph DataLayer ["Data Layer"]
+        DB[("PostgreSQL Database / Supabase")]
         FILES[("Secure Document File Vault")]
     end
 
-    %% External Gateway
+    %% External Services
     EXT["Notification Gateway (Email & SMS)"]
 
-    %% Client to API
+    %% Client Layer to Application Layer
     CP -->|"HTTPS / REST API"| API
     AP -->|"HTTPS / REST API"| API
 
-    %% API to Services
+    %% Internal Application Layer Routing
     API --> AUTH
     API --> APP
     API --> DOC
@@ -109,7 +109,7 @@ graph TD
     API --> SEAT
     API --> PDF
 
-    %% Services to Data & External
+    %% Application Layer to Data Layer & External
     AUTH --> DB
     AUTH -.-> EXT
     APP --> DB
@@ -119,6 +119,20 @@ graph TD
     SEAT --> DB
     PDF --> DB
 ```
+
+### Layer Breakdown
+
+1. **Client Layer (Presentation Tier):**
+   - **Candidate Portal:** Responsive web interface for prospective students covering registration, multi-step application submission, document uploading, and real-time admission tracking.
+   - **Admin Portal:** Comprehensive administrative console for the admissions committee to review dossiers, scrutinize uploaded documents, assign departmental merit ranks, and allot seats.
+
+2. **Application Layer (Logic & Services Tier):**
+   - **API Gateway:** Central Express.js routing controller enforcing authentication, CORS policies, rate limiting, and request validation.
+   - **Core Micro-Services:** Dedicated domain modules managing user authentication (2-step OTP), application form workflows, document verification state machines, departmental merit lists with anti-collision checks, preference-based seat allotment, and direct binary PDF streaming (Application Form & Tax Invoice).
+
+3. **Data Layer (Storage & Persistence Tier):**
+   - **PostgreSQL Database (Supabase):** Relational storage engine persisting profiles, submitted applications, verification logs, transaction records, merit ranks, and seat allocations. Includes local JSON fallback engine (`data/iem_admission.json`) for continuous offline resilience.
+   - **Secure Document Storage:** Private, access-controlled vault storing student identity proofs, marksheet scans, and candidate photographs.
 
 ---
 
