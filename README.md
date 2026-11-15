@@ -67,82 +67,58 @@ The **IEM Admission System** is an end-to-end cloud-native admission lifecycle a
 
 ## 2. High-Level Design (HLD) & System Architecture
 
-The IEM Admission System implements a decoupled **Three-Tier Architecture** comprising the Presentation (Client) Layer, Application (API/Business Logic) Layer, and Data Persistence Layer with dedicated binary PDF generation and secure private storage.
+The IEM Admission System implements a clear **Three-Tier Architecture** comprising the Client Layer, Backend API & Business Logic Layer, and the Data Persistence Layer.
 
 ```mermaid
-flowchart TD
-    subgraph Tier1 ["TIER 1: PRESENTATION & CLIENT LAYER (React SPA)"]
-        direction TB
-        CandidateSPA["Candidate Portal (React SPA)<br/>• 2-Step OTP Registration & Login<br/>• Multi-Section Application Form<br/>• Document Upload & Live Preview<br/>• Fee Waiver Acceptance & Invoice<br/>• Admission Status Dashboard"]
-        AdminSPA["Admin Dean Console (React SPA)<br/>• Applicant Scrutiny Dossier<br/>• Document Inspection & Deficiency<br/>• Admission Approval Guard<br/>• Departmental Merit Rank Engine<br/>• Preference-Constrained Allotment"]
-        MobileClient["Responsive Mobile Engine<br/>(Tailwind CSS, Viewport Adaptive)"]
+graph TD
+    %% Client Tier
+    subgraph Clients ["1. Client Layer (React + Vite)"]
+        CP["Candidate Portal (Student App)"]
+        AP["Admin Portal (Dean Dashboard)"]
     end
 
-    subgraph Tier2 ["TIER 2: API GATEWAY & APPLICATION CONTROLLERS (Node.js & Express)"]
-        direction TB
-        APIGateway["Express.js API Gateway & Middleware<br/>• JWT Bearer & Session Validation<br/>• Role-Based Access Control (RBAC)<br/>• Static Vite Asset Handler<br/>• Request Rate Limiting & Audit Logger"]
-        
-        subgraph MicroServices ["Core Domain Service Modules"]
-            AuthSvc["Auth & Security Controller<br/>• Student 2-Step OTP Verification<br/>• Admin Role Guard & Credentials"]
-            AppSvc["Application Management Engine<br/>• Dynamic Autosave & Field Validation<br/>• Campus Preference Persistence<br/>• Academic Percentage Auto-Calc"]
-            DocSvc["Document Scrutiny Service<br/>• MIME Type & Size Strict Guards<br/>• Private Storage Vault Controller<br/>• 4 Mandatory Doc Inspection Guard"]
-            MeritSvc["Merit List & Ranking Engine<br/>• Department-Specific Unique Ranks<br/>• Academic Score Normalization<br/>• Anti-Collision Validator"]
-            SeatSvc["Seat Allocation Engine<br/>• 3-Preference Strict Policy Constraint<br/>• Departmental Quota Counter<br/>• Provisional Allotment Decrees"]
-            PaymentSvc["Payment & Waiver Controller<br/>• ₹0.00 Institutional Fee Waiver<br/>• Duplicate Transaction Blocker<br/>• Transaction Ledger"]
-            PdfSvc["Binary PDF Generation Engine<br/>• Spec-Compliant %PDF-1.4 Streamer<br/>• Application Form PDF Generator<br/>• Official GST Tax Invoice Generator"]
-            AuditSvc["Audit & Notification Dispatcher<br/>• Student Bulletin Feeds<br/>• Immutable Event Audit Log"]
-        end
+    %% Application Tier
+    subgraph Backend ["2. Backend API & Services (Express.js)"]
+        API["API Gateway & Security Middleware"]
+        AUTH["Auth & OTP Service"]
+        APP["Application Management Engine"]
+        DOC["Document Verification Service"]
+        MERIT["Departmental Merit Rank Service"]
+        SEAT["Seat Allocation Engine"]
+        PDF["Binary PDF Generation Service"]
     end
 
-    subgraph Tier3 ["TIER 3: DATA PERSISTENCE & STORAGE INFRASTRUCTURE"]
-        direction TB
-        PostgresDB[("Supabase PostgreSQL DB<br/>• profiles (Auth & Roles)<br/>• applications (Form Registry)<br/>• documents (Metadata & Status)<br/>• payments (Waiver Ledgers)<br/>• merit_list (Ranks & Scores)<br/>• seat_allocations (Allotments)<br/>• audit_logs (Event Trace)")]
-        LocalJSON[("Local JSON Engine Fallback<br/>(data/iem_admission.json)<br/>Zero-Downtime Offline Resilience")]
-        FileVault[("Private Document File Vault<br/>(local_documents/ & Object Buckets)<br/>Strictly Non-Public Authenticated")]
+    %% Storage Tier
+    subgraph Storage ["3. Data & Storage Layer"]
+        DB[("PostgreSQL / Supabase Database")]
+        FILES[("Secure Document File Vault")]
     end
 
-    subgraph ExternalServices ["EXTERNAL SERVICES"]
-        EmailGateway["SMTP / SMS Transactional Gateway<br/>(OTP Delivery & Status Alerts)"]
-    end
+    %% External Gateway
+    EXT["Notification Gateway (Email & SMS)"]
 
-    CandidateSPA <--> |"HTTPS / JSON (REST API)"| APIGateway
-    AdminSPA <--> |"HTTPS / JSON (REST API)"| APIGateway
-    MobileClient <--> |"DOM & State Binding"| CandidateSPA
+    %% Client to API
+    CP -->|"HTTPS / REST API"| API
+    AP -->|"HTTPS / REST API"| API
 
-    APIGateway --> AuthSvc
-    APIGateway --> AppSvc
-    APIGateway --> DocSvc
-    APIGateway --> MeritSvc
-    APIGateway --> SeatSvc
-    APIGateway --> PaymentSvc
-    APIGateway --> PdfSvc
-    APIGateway --> AuditSvc
+    %% API to Services
+    API --> AUTH
+    API --> APP
+    API --> DOC
+    API --> MERIT
+    API --> SEAT
+    API --> PDF
 
-    AuthSvc <--> PostgresDB
-    AuthSvc <--> LocalJSON
-    AuthSvc <--> EmailGateway
-
-    AppSvc <--> PostgresDB
-    AppSvc <--> LocalJSON
-
-    DocSvc <--> PostgresDB
-    DocSvc <--> LocalJSON
-    DocSvc <--> FileVault
-
-    MeritSvc <--> PostgresDB
-    MeritSvc <--> LocalJSON
-
-    SeatSvc <--> PostgresDB
-    SeatSvc <--> LocalJSON
-
-    PaymentSvc <--> PostgresDB
-    PaymentSvc <--> LocalJSON
-
-    PdfSvc <--> PostgresDB
-    PdfSvc <--> LocalJSON
-
-    AuditSvc <--> PostgresDB
-    AuditSvc <--> LocalJSON
+    %% Services to Data & External
+    AUTH --> DB
+    AUTH -.-> EXT
+    APP --> DB
+    DOC --> DB
+    DOC --> FILES
+    MERIT --> DB
+    SEAT --> DB
+    PDF --> DB
+```
 
 ---
 
