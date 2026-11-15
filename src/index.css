@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-primary: #33253c;
+    --color-primary-container: #4a3b53;
+    --color-on-primary: #ffffff;
+    --color-secondary-container: #e7dcea;
+    --color-surface: #fdfbf5;
+    --color-surface-container-lowest: #ffffff;
+    --color-surface-container-low: #f9f6ed;
+    --color-surface-container: #f0eee6;
+    --color-surface-container-high: #eae8e0;
+    --color-outline: #7b776d;
+    --color-outline-variant: #ded9cf;
+    --color-on-surface: #1e1c17;
+    --color-on-surface-variant: #4a454c;
+    --color-error: #ba1a1a;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #fdfbf5;
+    color: #1e1c17;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.02em;
+  }
+}
+
+.font-headline {
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Split screen background overlay - clean static gradient */
+.split-bg {
+  position: relative;
+}
+.split-bg::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, rgba(25, 18, 32, 0.85) 0%, rgba(51, 37, 60, 0.72) 100%);
+  z-index: 1;
+}
+
+.auth-card {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.form-input:focus {
+  border-color: #33253c;
+  outline: none;
+}
+
+/* Static classes for compatibility with zero animation overhead */
+.animate-fade-up,
+.animate-fade-in {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.stagger-1,
+.stagger-2,
+.stagger-3,
+.stagger-4,
+.stagger-5 {
+  animation: none !important;
+}
+
+.skeleton-shimmer {
+  background: #f0eee6;
+}
+
+/* Standard functional loader for real backend queries only */
+.btn-spinner {
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.progress-bar-fill {
+  /* Static direct width presentation */
+  background-color: #33253c;
+}
+
+/* Custom scrollbars matching warm linen theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f0eee6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #ded9cf;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #7b776d;
+}

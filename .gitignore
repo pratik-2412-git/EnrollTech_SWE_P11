@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+bun.lock
+
+# Environment and Secrets
+.env
+.env.*
+!.env.example
+
+# IDE and Agent Metadata
+.antigravity/
+.aistudio/
+
+# Uploaded Student Documents & Private Storage
+data/documents/
+local_documents/
+
+# Build and Outputs
+dist/
+build/
+coverage/
+
+# Logs & System Files
+*.log
+.DS_Store
+Thumbs.db
