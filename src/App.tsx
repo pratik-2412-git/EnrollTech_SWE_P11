@@ -6,8 +6,6 @@ import { ApplicationFormView } from './components/ApplicationFormView';
 import { DocumentUploadView } from './components/DocumentUploadView';
 import { FeePaymentView } from './components/FeePaymentView';
 import { SubmitReviewView } from './components/SubmitReviewView';
-import { MeritListModal } from './components/MeritListModal';
-import { DatabaseExplorer } from './components/DatabaseExplorer';
 import { DocumentPreviewModal } from './components/DocumentPreviewModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { InvoiceModal } from './components/InvoiceModal';
@@ -16,7 +14,7 @@ import { NotificationsView } from './components/NotificationsView';
 import { SettingsView } from './components/SettingsView';
 import { AdminPortalView } from './components/AdminPortalView';
 import { User, Application, DocumentItem, PaymentRecord, MeritItem, NotificationItem } from './types';
-import { Menu, Database, Award, Bell } from 'lucide-react';
+import { Menu } from 'lucide-react';
 
 export function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -38,8 +36,6 @@ export function App() {
   };
 
   // Modals
-  const [meritModalOpen, setMeritModalOpen] = useState(false);
-  const [dbExplorerOpen, setDbExplorerOpen] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<DocumentItem | null>(null);
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
@@ -172,23 +168,20 @@ export function App() {
   };
 
   const handleSaveFormProgress = async (updated: Partial<Application>) => {
-    if (!application) return;
-    try {
-      const res = await fetch(`/api/applications/${application.id}`, {
-        method: 'PUT',
-        headers: { 
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
-        body: JSON.stringify(updated),
-      });
-      if (res.ok) {
-        const saved = await res.json();
-        setApplication(saved);
-      }
-    } catch (e) {
-      console.error(e);
+    if (!application) throw new Error('No active application found.');
+    const res = await fetch(`/api/applications/${application.id}`, {
+      method: 'PUT',
+      headers: { 
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
+      body: JSON.stringify(updated),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Failed to save application progress.');
     }
+    setApplication(data);
   };
 
   const handleUploadDocument = async (
@@ -271,7 +264,7 @@ export function App() {
   };
 
   const handleSubmitApplication = async () => {
-    if (!application) return;
+    if (!application) throw new Error('No active application found.');
     const res = await fetch(`/api/applications/${application.id}/submit`, {
       method: 'POST',
       headers: { 
@@ -280,12 +273,13 @@ export function App() {
       },
       body: JSON.stringify({ applicationId: application.id }),
     });
-    if (res.ok) {
-      const data = await res.json();
-      const updated = data.application || data;
-      setApplication(updated);
-      await fetchAppData(application.id);
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Failed to submit application.');
     }
+    const updated = data.application || data;
+    setApplication(updated);
+    await fetchAppData(application.id);
   };
 
   const handleMarkNotificationRead = async (notifId: string) => {
@@ -326,17 +320,9 @@ export function App() {
   // 1. Not Authenticated: Render Dual-Role Auth Screen
   if (!user) {
     return (
-      <>
-        <AuthScreen 
-          onLoginSuccess={handleLoginSuccess}
-          onOpenDatabaseExplorer={() => setDbExplorerOpen(true)}
-        />
-        <DatabaseExplorer
-          isOpen={dbExplorerOpen}
-          onClose={() => setDbExplorerOpen(false)}
-          onDbModified={() => {}}
-        />
-      </>
+      <AuthScreen 
+        onLoginSuccess={handleLoginSuccess}
+      />
     );
   }
 
@@ -348,16 +334,10 @@ export function App() {
           user={user}
           onLogout={handleLogout}
           onPreviewDocument={(doc) => setPreviewDoc(doc)}
-          onOpenDatabaseExplorer={() => setDbExplorerOpen(true)}
         />
         <DocumentPreviewModal
           document={previewDoc}
           onClose={() => setPreviewDoc(null)}
-        />
-        <DatabaseExplorer
-          isOpen={dbExplorerOpen}
-          onClose={() => setDbExplorerOpen(false)}
-          onDbModified={() => {}}
         />
       </>
     );
@@ -377,8 +357,6 @@ export function App() {
         user={user}
         application={application}
         unreadNotifsCount={unreadNotifsCount}
-        onOpenMeritList={() => setMeritModalOpen(true)}
-        onOpenDatabaseExplorer={() => setDbExplorerOpen(true)}
         onLogout={handleLogout}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
@@ -410,27 +388,7 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              id="header-live-db-btn"
-              onClick={() => setDbExplorerOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 bg-[#f9f6ed] hover:bg-[#f0eee6] border border-[#ded9cf] rounded-lg text-xs font-medium text-[#4a454c] hover:text-[#1e1c17] cursor-pointer"
-              title="Inspect backend Relational Database"
-            >
-              <Database className="w-3.5 h-3.5 text-[#63603c]" />
-              <span className="hidden xs:inline font-mono text-[11px] font-medium">Relational DB</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-            </button>
-
-            <button
-              id="header-merit-list-btn"
-              onClick={() => setMeritModalOpen(true)}
-              className="flex items-center gap-2 px-3.5 py-1.5 bg-[#33253c] hover:bg-[#4a3b53] text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer"
-            >
-              <Award className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden sm:inline">Merit List</span>
-            </button>
-          </div>
+          <div className="flex items-center gap-2.5" />
         </header>
 
         {/* Dynamic Page Views */}
@@ -537,20 +495,6 @@ export function App() {
       </main>
 
       {/* Modals */}
-      <MeritListModal
-        isOpen={meritModalOpen}
-        onClose={() => setMeritModalOpen(false)}
-        user={user}
-      />
-
-      <DatabaseExplorer
-        isOpen={dbExplorerOpen}
-        onClose={() => setDbExplorerOpen(false)}
-        onDbModified={() => {
-          if (application?.id) fetchAppData(application.id);
-        }}
-      />
-
       <DocumentPreviewModal
         document={previewDoc}
         onClose={() => setPreviewDoc(null)}
