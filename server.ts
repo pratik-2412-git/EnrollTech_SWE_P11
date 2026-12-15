@@ -699,11 +699,77 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ success: true, message: 'Logged out successfully' });
 });
 
+// ==============================================================================
+// VALIDATION HELPERS (PHONE, DOB, ACADEMIC ELIGIBILITY)
+// ==============================================================================
+function validateIndianPhone(phone: unknown): { valid: boolean; normalized: string; error?: string } {
+  const raw = typeof phone === 'string' ? phone.trim() : '';
+  const normalized = raw.replace(/\s+/g, '');
+  if (!/^\+91\d{10}$/.test(normalized)) {
+    return {
+      valid: false,
+      normalized,
+      error: 'Invalid phone number. Please enter an Indian phone number starting with +91 followed by exactly 10 digits (e.g., +91 9876543210).',
+    };
+  }
+  return { valid: true, normalized };
+}
+
+function validateDobFor2027(dob: unknown): { valid: boolean; error?: string } {
+  const raw = typeof dob === 'string' ? dob.trim() : '';
+  if (!raw) {
+    return { valid: false, error: 'Date of birth is mandatory.' };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    return { valid: false, error: 'Invalid date of birth format. Expected YYYY-MM-DD.' };
+  }
+  const parsed = new Date(`${raw}T00:00:00Z`);
+  if (isNaN(parsed.getTime())) {
+    return { valid: false, error: 'Invalid date of birth.' };
+  }
+  const minDob = new Date('2005-01-01T00:00:00Z');
+  if (parsed < minDob) {
+    return {
+      valid: false,
+      error: 'Eligibility criteria not met: For the 2027 admission cycle, candidates must be born on or after 01-01-2005.',
+    };
+  }
+  return { valid: true };
+}
+
+function validatePassingYear(year: unknown, minYear: number, label: string): { valid: boolean; error?: string } {
+  const raw = year !== undefined && year !== null ? String(year).trim() : '';
+  if (!raw) {
+    return { valid: false, error: `${label} passing year is mandatory.` };
+  }
+  if (!/^\d{4}$/.test(raw)) {
+    return {
+      valid: false,
+      error: `Eligibility criteria not met: ${label} passing year must be ${minYear} or later.`,
+    };
+  }
+  const yrNum = Number(raw);
+  if (isNaN(yrNum) || yrNum < minYear) {
+    return {
+      valid: false,
+      error: `Eligibility criteria not met: ${label} passing year must be ${minYear} or later.`,
+    };
+  }
+  return { valid: true };
+}
+
 // STUDENT REGISTRATION: Step 1 - Send OTP
 app.post('/api/auth/student/send-otp', (req, res) => {
-  const { email, fullName, category } = req.body;
+  const { email, fullName, category, phone } = req.body;
   if (!email || !fullName) {
     return res.status(400).json({ error: 'Full name and email are mandatory.' });
+  }
+
+  if (phone !== undefined) {
+    const phoneCheck = validateIndianPhone(phone);
+    if (!phoneCheck.valid) {
+      return res.status(400).json({ error: phoneCheck.error });
+    }
   }
 
   const db = readDb();
@@ -741,6 +807,12 @@ app.post('/api/auth/student/verify-otp-register', async (req, res) => {
   if (!email || !otp) {
     return res.status(400).json({ error: 'Email and OTP code are required.' });
   }
+
+  const phoneCheck = validateIndianPhone(phone);
+  if (!phoneCheck.valid) {
+    return res.status(400).json({ error: phoneCheck.error });
+  }
+  const validatedPhone = phoneCheck.normalized;
 
   const stored = otpStore.get(email.toLowerCase());
   if (!stored) {
@@ -793,7 +865,7 @@ app.post('/api/auth/student/verify-otp-register', async (req, res) => {
         email: email.toLowerCase(),
         full_name: stored.fullName || 'Student Applicant',
         role: 'student',
-        phone: phone || '+91 98765 00000',
+        phone: validatedPhone,
         avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBdgDcW0tVbFbIuOWUVdbU8cYPLCHGs6Enk-tp5dwoWiQpulHBGDQ0ChR4bY97svyjwKzN9QolMlzSHo4nCVS1YOhe_2Z588RSMBWXrNrZlKKHeW32K7HHX7APn0BaBw8MkLrSX32IjzZEfYZ-ydgxsr5VgVDQAu_CwyzBiZf65M3JFIOObFqioMGrvf6X7VUX1YqeD_yu_9NQkCKHA-HN_FGII2yB7LV_W0iL6V4g_WSC8QFoYDhLu'
       });
 
@@ -808,7 +880,7 @@ app.post('/api/auth/student/verify-otp-register', async (req, res) => {
           fullName: stored.fullName,
           dob: '2006-01-01',
           email: email.toLowerCase(),
-          phone: phone || '',
+          phone: validatedPhone,
           gender: 'Not Specified',
           category: stored.category || 'General',
           bloodGroup: 'O+'
@@ -825,7 +897,7 @@ app.post('/api/auth/student/verify-otp-register', async (req, res) => {
     email: email.toLowerCase(),
     full_name: stored.fullName || 'Student Applicant',
     role: 'student' as const,
-    phone: phone || '+91 98765 00000',
+    phone: validatedPhone,
     avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBdgDcW0tVbFbIuOWUVdbU8cYPLCHGs6Enk-tp5dwoWiQpulHBGDQ0ChR4bY97svyjwKzN9QolMlzSHo4nCVS1YOhe_2Z588RSMBWXrNrZlKKHeW32K7HHX7APn0BaBw8MkLrSX32IjzZEfYZ-ydgxsr5VgVDQAu_CwyzBiZf65M3JFIOObFqioMGrvf6X7VUX1YqeD_yu_9NQkCKHA-HN_FGII2yB7LV_W0iL6V4g_WSC8QFoYDhLu',
     created_at: new Date().toISOString(),
   };
@@ -1110,8 +1182,31 @@ app.put('/api/applications/:id', (req, res) => {
     return res.status(400).json({ error: 'Cannot modify application in its current verified status.' });
   }
 
-  // Validate Class 10 marks
+  // Validate Personal Details (Phone & Date of Birth)
+  if (personal) {
+    if (personal.phone !== undefined && personal.phone !== '') {
+      const phoneCheck = validateIndianPhone(personal.phone);
+      if (!phoneCheck.valid) {
+        return res.status(400).json({ error: phoneCheck.error });
+      }
+      personal.phone = phoneCheck.normalized;
+    }
+    if (personal.dob !== undefined && personal.dob !== '') {
+      const dobCheck = validateDobFor2027(personal.dob);
+      if (!dobCheck.valid) {
+        return res.status(400).json({ error: dobCheck.error });
+      }
+    }
+  }
+
+  // Validate Class 10 marks & passing year
   let updatedClass10 = class10 !== undefined ? class10 : existing.class_10_details;
+  if (updatedClass10 && updatedClass10.yearOfPassing !== undefined && updatedClass10.yearOfPassing !== '') {
+    const c10YrCheck = validatePassingYear(updatedClass10.yearOfPassing, 2023, 'Class 10');
+    if (!c10YrCheck.valid) {
+      return res.status(400).json({ error: c10YrCheck.error });
+    }
+  }
   if (updatedClass10 && updatedClass10.fullMarks && updatedClass10.marksObtained !== undefined && updatedClass10.marksObtained !== '') {
     const full = Number(updatedClass10.fullMarks);
     const obt = Number(updatedClass10.marksObtained);
@@ -1128,8 +1223,14 @@ app.put('/api/applications/:id', (req, res) => {
     }
   }
 
-  // Validate Class 12 marks
+  // Validate Class 12 marks & passing year
   let updatedClass12 = class12 !== undefined ? class12 : existing.class_12_details;
+  if (updatedClass12 && updatedClass12.yearOfPassing !== undefined && updatedClass12.yearOfPassing !== '') {
+    const c12YrCheck = validatePassingYear(updatedClass12.yearOfPassing, 2025, 'Class 12');
+    if (!c12YrCheck.valid) {
+      return res.status(400).json({ error: c12YrCheck.error });
+    }
+  }
   if (updatedClass12 && updatedClass12.fullMarks && updatedClass12.marksObtained !== undefined && updatedClass12.marksObtained !== '') {
     const full = Number(updatedClass12.fullMarks);
     const obt = Number(updatedClass12.marksObtained);
@@ -1194,6 +1295,20 @@ app.post('/api/applications/:id/submit', (req, res) => {
       message: 'Application is already submitted and under review.',
       application: formatApplication(appItem),
     });
+  }
+
+  // Enforce eligibility validation before formal submission
+  const dobCheck = validateDobFor2027(appItem.personal_details?.dob);
+  if (!dobCheck.valid) {
+    return res.status(400).json({ error: dobCheck.error });
+  }
+  const c10YrCheck = validatePassingYear(appItem.class_10_details?.yearOfPassing, 2023, 'Class 10');
+  if (!c10YrCheck.valid) {
+    return res.status(400).json({ error: c10YrCheck.error });
+  }
+  const c12YrCheck = validatePassingYear(appItem.class_12_details?.yearOfPassing, 2025, 'Class 12');
+  if (!c12YrCheck.valid) {
+    return res.status(400).json({ error: c12YrCheck.error });
   }
 
   // Formal submission sets status to 'submitted' (Application Submitted / Pending Verification)
