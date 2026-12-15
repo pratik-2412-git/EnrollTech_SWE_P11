@@ -37,7 +37,7 @@ async function runTests() {
   const adminToken = adminData.token;
 
   // Helper to register student using 2-step OTP
-  async function registerStudent(name, email, phone = '9876543210') {
+  async function registerStudent(name, email, phone = '+919876543210') {
     const otpRes = await fetch(`${BASE_URL}/api/auth/student/send-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -70,7 +70,7 @@ async function runTests() {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${s1Token}` },
     body: JSON.stringify({
-      personal: { fullName: 'Siddharth Das', email: `siddharth.${timestamp}@iemtest.edu`, phone: '9876543210' },
+      personal: { fullName: 'Siddharth Das', email: `siddharth.${timestamp}@iemtest.edu`, phone: '+919876543210' },
       course: { primaryCourse: 'CSE', preference_1: 'CSE', preference_2: 'IT', preference_3: 'AIML' },
     }),
   });
@@ -211,7 +211,7 @@ async function runTests() {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${s2Token}` },
     body: JSON.stringify({
-      personal: { fullName: 'Ananya Roy (CSE Candidate B)', email: `ananya.${timestamp}@iemtest.edu`, phone: '9876543211' },
+      personal: { fullName: 'Ananya Roy (CSE Candidate B)', email: `ananya.${timestamp}@iemtest.edu`, phone: '+919876543211' },
       course: { primaryCourse: 'CSE', preference_1: 'CSE', preference_2: 'IT', preference_3: 'AIML' },
     }),
   });
@@ -241,7 +241,7 @@ async function runTests() {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${s3Token}` },
     body: JSON.stringify({
-      personal: { fullName: 'Rohan Gupta (IT Candidate C)', email: `rohan.${timestamp}@iemtest.edu`, phone: '9876543212' },
+      personal: { fullName: 'Rohan Gupta (IT Candidate C)', email: `rohan.${timestamp}@iemtest.edu`, phone: '+919876543212' },
       course: { primaryCourse: 'IT', preference_1: 'IT', preference_2: 'CSE', preference_3: 'AIML' },
     }),
   });
