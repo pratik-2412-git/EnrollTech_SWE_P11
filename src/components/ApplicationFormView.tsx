@@ -334,8 +334,29 @@ export const ApplicationFormView: React.FC<ApplicationFormViewProps> = ({
       setValidationError('Full Legal Name is mandatory.');
       return false;
     }
+
+    if (!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+      setValidationError('Valid Date of Birth is mandatory.');
+      return false;
+    }
+    if (dob < '2005-01-01') {
+      setValidationError('Eligibility criteria not met: For the 2027 admission cycle, candidates must be born on or after 01-01-2005.');
+      return false;
+    }
+
+    const normalizedPhone = phone.trim().replace(/\s+/g, '');
+    if (!/^\+91\d{10}$/.test(normalizedPhone)) {
+      setValidationError('Invalid phone number. Please enter an Indian phone number starting with +91 followed by exactly 10 digits (e.g., +91 9876543210).');
+      return false;
+    }
+
     if (!c10School.trim()) {
       setValidationError('Class 10 School Name is required.');
+      return false;
+    }
+    const c10Yr = Number(c10PassingYear);
+    if (!c10PassingYear || isNaN(c10Yr) || c10Yr < 2023) {
+      setValidationError('Eligibility criteria not met: Class 10 passing year must be 2023 or later.');
       return false;
     }
     const c10Full = parseFloat(c10FullMarks);
@@ -347,6 +368,11 @@ export const ApplicationFormView: React.FC<ApplicationFormViewProps> = ({
 
     if (!c12School.trim()) {
       setValidationError('Class 12 School Name is required.');
+      return false;
+    }
+    const c12Yr = Number(c12PassingYear);
+    if (!c12PassingYear || isNaN(c12Yr) || c12Yr < 2025) {
+      setValidationError('Eligibility criteria not met: Class 12 passing year must be 2025 or later.');
       return false;
     }
     const c12Full = parseFloat(c12FullMarks);
@@ -527,6 +553,7 @@ export const ApplicationFormView: React.FC<ApplicationFormViewProps> = ({
               <input 
                 id="form-dob"
                 required
+                min="2005-01-01"
                 value={dob}
                 onChange={(e) => setDob(e.target.value)}
                 type="date"
