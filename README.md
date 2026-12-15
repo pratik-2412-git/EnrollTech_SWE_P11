@@ -152,13 +152,13 @@ graph TD
 | Req ID | Module | Description | Acceptance Criteria |
 | :--- | :--- | :--- | :--- |
 | **FR-01** | **Authentication** | Student registration with email OTP verification; Admin authentication via secure credentials. | Passwords hashed or role-guarded; email OTP expires in 10 minutes; unauthenticated visits return null (no session leakage). |
-| **FR-02** | **Application Form** | Personal profile, Class 10/12 academic qualifications, entrance exam scores (JEE Main, WBJEE, IEMJEE). | All input fields empty for new candidates; auto-calculates percentage; validates that obtained marks $\le$ full marks. |
+| **FR-02** | **Application Form & Eligibility** | Personal profile (`+91` 10-digit phone, DOB $\ge$ `01-01-2005`), Class 10 (passing year $\ge 2023$) & Class 12 (passing year $\ge 2025$) qualifications, entrance exam scores. | Validates Indian phone format, 2027 cycle DOB & passing year eligibility on frontend/backend; auto-calculates percentage; validates obtained marks $\le$ full marks. |
 | **FR-03** | **Course Preferences** | Selection of exactly three distinct ordered preferences across 18 IEM B.Tech programs, plus preferred campus. | Duplicate choices strictly blocked; campus preference saved and reflected in allotment letter. |
 | **FR-04** | **Document Upload** | Upload 4 mandatory certificates: Class 10 Marksheet, Class 12 Marksheet, Government ID Proof, Candidate Photograph. | PDF, JPEG, PNG supported ($\le 5\text{MB}$); allows replacement of flagged documents without page reset. |
 | **FR-05** | **Fee Waiver Payment** | Processing of institutional application fee waiver applied at ₹0.00. | Generates transaction reference and invoice; **never** alters admission confirmation status automatically. |
 | **FR-06** | **Document Scrutiny** | Admin inspects each document, approves authentic credentials, or flags deficiencies with remarks. | Rejection requires specific remarks; updates document state; sends candidate notification. |
 | **FR-07** | **Application Approval** | Admin explicitly approves the applicant's credentials once all 4 documents are verified. | Blocked if any document is pending/unapproved; updates status strictly to `admission_confirmed`. |
-| **FR-08** | **Merit Ranking** | Dean assigns official institutional rank and academic evaluation score. | Searchable in real-time Merit List modal; tied to application record. |
+| **FR-08** | **Merit Ranking** | Dean assigns official departmental rank and academic evaluation score. | Enforces department-specific rank uniqueness; managed exclusively from the Admin Console. |
 | **FR-09** | **Seat Allotment** | Dean allocates departmental seat code (e.g., `CSE-2026-001`) and campus venue. | Allotted course strictly constrained to candidate's 3 preferences; duplicate seat codes rejected with `409 Conflict`. |
 | **FR-10** | **Allotment Letter** | Official Provisional Allotment Letter generated for admitted candidates. | Dynamically renders student's allotted course, seat code, and chosen campus venue; printable format. |
 
@@ -287,49 +287,70 @@ classDiagram
 ---
 
 ### 4.2 Use Case Diagram
-Models external actors (Candidate, Admin) and primary system interactions with `«include»` and `«extend»` relationships (aligned with Lab Submission Figure 1).
+Models external actors (Candidate, Admin) and primary system interactions with explicit process-to-process flow arrows and UML `«include»` / `«extend»` relationships (aligned with Lab Submission Figure 1).
 
 ```mermaid
 flowchart LR
-    subgraph SystemBoundary ["IEM Admission System"]
-        UC_Reg["Register / Login"]
-        UC_Form["Fill Application Form"]
-        UC_Upload["Upload Documents"]
-        UC_Track["Track Application Status"]
-        UC_MeritView["View Merit List"]
-        UC_SeatView["View Seat Allotment"]
-        UC_Letter["Download Admission Letter"]
-        UC_Notif["Receive Email Notification"]
-
-        UC_AdminLogin["Admin Login"]
-        UC_VerifyDocs["Verify Documents"]
-        UC_ApproveReject["Approve / Reject Application"]
-        UC_GenMerit["Generate Merit List"]
-        UC_AllotSeat["Allot Seats"]
-        UC_Criteria["Manage Admission Criteria"]
-        UC_Reports["View Reports & Statistics"]
-    end
-
     Actor_Candidate["Candidate (Student)"]
     Actor_Admin["Admin (Dean)"]
 
+    subgraph SystemBoundary ["IEM Admission System"]
+        direction TB
+
+        subgraph CandidateFlow ["Candidate Lifecycle Processes"]
+            UC_Reg["Register / Login"]
+            UC_Form["Fill Application Form"]
+            UC_Upload["Upload Documents"]
+            UC_Track["Track Application Status"]
+            UC_SeatView["View Seat Allotment"]
+            UC_Letter["Download Admission Letter"]
+            UC_Notif["Receive Notification"]
+        end
+
+        subgraph AdminFlow ["Admin Lifecycle Processes"]
+            UC_AdminLogin["Admin Login"]
+            UC_VerifyDocs["Verify Documents"]
+            UC_ApproveReject["Approve / Reject Application"]
+            UC_GenMerit["Generate Merit List"]
+            UC_AllotSeat["Allot Seats"]
+            UC_Criteria["Manage Admission Criteria"]
+            UC_Reports["View Reports & Statistics"]
+        end
+
+        %% Process-to-Process Arrows (Candidate Flow)
+        UC_Reg -->|"progresses to"| UC_Form
+        UC_Form -.->|"«include»"| UC_Upload
+        UC_Form -->|"submits to"| UC_Track
+        UC_Track -.->|"«extend»"| UC_SeatView
+        UC_SeatView -->|"enables"| UC_Letter
+
+        %% Inter-Process Arrows (Candidate <--> Admin Workflow)
+        UC_Upload -->|"submits for review"| UC_VerifyDocs
+        UC_AllotSeat -->|"publishes to"| UC_SeatView
+        UC_AllotSeat -->|"triggers"| UC_Notif
+        UC_ApproveReject -->|"status alert"| UC_Notif
+
+        %% Process-to-Process Arrows (Admin Flow)
+        UC_AdminLogin -->|"initiates"| UC_VerifyDocs
+        UC_AdminLogin -->|"configures"| UC_Criteria
+        UC_AdminLogin -->|"monitors"| UC_Reports
+        UC_VerifyDocs -->|"enables approval"| UC_ApproveReject
+        UC_ApproveReject -.->|"«include»"| UC_GenMerit
+        UC_Criteria -->|"guides"| UC_GenMerit
+        UC_GenMerit -.->|"«include»"| UC_AllotSeat
+        UC_AllotSeat -->|"updates"| UC_Reports
+    end
+
+    %% Actor Interactions
     Actor_Candidate --> UC_Reg
-    Actor_Candidate --> UC_Form
-    UC_Form -.-> |"«include»"| UC_Upload
     Actor_Candidate --> UC_Track
-    UC_Track -.-> |"«extend»"| UC_MeritView
-    UC_Track -.-> |"«extend»"| UC_SeatView
     Actor_Candidate --> UC_Letter
     Actor_Candidate --> UC_Notif
 
     Actor_Admin --> UC_AdminLogin
     Actor_Admin --> UC_VerifyDocs
     Actor_Admin --> UC_ApproveReject
-    UC_ApproveReject -.-> |"«include»"| UC_GenMerit
-    UC_GenMerit -.-> |"«include»"| UC_AllotSeat
-    Actor_Admin --> UC_Criteria
-    Actor_Admin --> UC_Reports
-    Actor_Admin --> UC_Notif
+    Actor_Admin --> UC_AllotSeat
 ```
 
 ---
@@ -700,6 +721,12 @@ node scripts/test-lifecycle-statuses.mjs
 
 # 3. Run the 8-Step Security, Campus Consistency & Data Isolation Suite
 node scripts/verify-fixes.mjs
+
+# 4. Run the Approval Workflow & Departmental Merit Rank Uniqueness Suite
+node scripts/test-approval-and-merit-uniqueness.mjs
+
+# 5. Run the Validations, Supabase Connectivity & UI Cleanup Suite
+node scripts/test-validations-and-ui.mjs
 ```
 
 ### Test Suite Execution Output
