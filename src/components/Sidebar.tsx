@@ -5,8 +5,6 @@ import {
   CloudUpload, 
   CreditCard, 
   ClipboardCheck, 
-  Award, 
-  Database,
   X,
   CheckCircle2,
   Clock
@@ -19,8 +17,6 @@ interface SidebarProps {
   user: User | null;
   application: Application | null;
   unreadNotifsCount: number;
-  onOpenMeritList: () => void;
-  onOpenDatabaseExplorer: () => void;
   onLogout: () => void;
   mobileOpen: boolean;
   setMobileOpen: (open: boolean) => void;
@@ -32,8 +28,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   user,
   application,
   unreadNotifsCount,
-  onOpenMeritList,
-  onOpenDatabaseExplorer,
   onLogout,
   mobileOpen,
   setMobileOpen,
@@ -162,39 +156,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           })}
         </div>
 
-        {/* Primary CTA Button: View Merit List */}
-        <div className="my-4">
-          <button
-            id="sidebar-view-merit-list-btn"
-            onClick={() => {
-              onOpenMeritList();
-              setMobileOpen(false);
-            }}
-            className="w-full py-2.5 bg-[#33253c] text-white font-semibold text-xs rounded-lg hover:bg-[#4a3b53] shadow-xs flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Award className="w-4 h-4 text-amber-300" />
-            <span>View Merit List</span>
-          </button>
-        </div>
-
         {/* Footer Navigation */}
         <div className="space-y-1 border-t border-[#ded9cf] pt-3 text-xs">
-          {/* Database Explorer */}
-          <button
-            id="sidebar-database-explorer-btn"
-            onClick={() => {
-              onOpenDatabaseExplorer();
-              setMobileOpen(false);
-            }}
-            className="w-full group flex items-center justify-between p-2.5 text-[#4a454c] hover:text-[#33253c] hover:bg-[#eae6da] rounded-xl cursor-pointer"
-          >
-            <div className="flex items-center gap-2.5">
-              <Database className="w-4 h-4 text-[#63603c]" />
-              <span className="font-semibold text-xs">Relational DB</span>
-            </div>
-            <span className="text-[10px] bg-[#f0eee6] px-1.5 py-0.5 rounded text-[#63603c] font-mono">Live</span>
-          </button>
-
           {/* Quick Logout */}
           <button
             id="sidebar-logout-btn"
