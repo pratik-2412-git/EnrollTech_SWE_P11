@@ -100,6 +100,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onOpenDa
       setErrorMessage('Full name and email are mandatory.');
       return;
     }
+    const normalizedPhone = studentPhone.trim().replace(/\s+/g, '');
+    if (!/^\+91\d{10}$/.test(normalizedPhone)) {
+      setErrorMessage('Invalid phone number. Please enter an Indian phone number starting with +91 followed by exactly 10 digits (e.g., +91 9876543210).');
+      return;
+    }
     setErrorMessage(null);
     setLoading(true);
 
@@ -110,6 +115,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onOpenDa
         body: JSON.stringify({
           fullName: studentName,
           email: studentEmail,
+          phone: normalizedPhone,
         }),
       });
       const data = await res.json();
@@ -476,16 +482,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onOpenDa
 
               <div>
                 <label className="block text-xs font-semibold text-[#1e1c17] mb-1" htmlFor="reg-phone">
-                  Contact Phone Number
+                  Contact Phone Number <span className="text-red-600">*</span>
                 </label>
                 <input
                   id="reg-phone"
                   type="tel"
+                  required
                   value={studentPhone}
                   onChange={(e) => setStudentPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
+                  placeholder="+91 9876543210"
                   className="w-full rounded-lg border border-[#ded9cf] bg-[#fdfbf5] text-sm py-2 px-3 text-[#1e1c17] outline-none"
                 />
+                <p className="text-[11px] text-[#7b776d] mt-1">Must include +91 country code followed by 10 digits.</p>
               </div>
 
               <button
