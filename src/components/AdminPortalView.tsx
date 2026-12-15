@@ -9,6 +9,7 @@ import {
   XCircle, 
   Clock, 
   AlertTriangle, 
+  AlertCircle,
   FileText, 
   Download, 
   LogOut, 
@@ -433,15 +434,6 @@ export const AdminPortalView: React.FC<AdminPortalViewProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          {onOpenDatabaseExplorer && (
-            <button
-              onClick={onOpenDatabaseExplorer}
-              className="px-3 py-1.5 rounded-lg border border-[#ded9cf] bg-white text-xs font-semibold text-[#4a454c] hover:bg-[#f0eee6] cursor-pointer"
-            >
-              Live Relational DB
-            </button>
-          )}
-
           <div className="flex items-center gap-2 px-3 py-1.5 bg-[#f9f6ed] border border-[#ded9cf] rounded-lg text-xs">
             <span className="font-semibold text-[#33253c]">{user.name}</span>
             <span className="bg-[#33253c] text-white font-bold text-[10px] px-1.5 py-0.5 rounded">ADMIN</span>
